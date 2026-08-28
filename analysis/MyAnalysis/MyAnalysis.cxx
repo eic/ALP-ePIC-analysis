@@ -18,31 +18,16 @@
 #include "MyAnalysis.h"
 
 template <typename T>
-void print_vector(const vector<T>& vec, int ww = 15);
+void print_vector(int ww, const vector<T>& vec);
 
 // *****************************************************************************
-MyAnalysis::MyAnalysis()
-{
-    cuts.LoadDefault();
-}
+MyAnalysis::MyAnalysis(){}
 
-MyAnalysis::MyAnalysis(string ifname, string ofname)
+MyAnalysis::MyAnalysis(int event_type, string ifname, string ofname, string treefname):
+mEventSelectionType(event_type), mInFileName(ifname), mOutFileName(ofname), mTreeFileName(treefname)
 {
-    mInFileName = ifname;
-    mOutFileName = ofname;
     mMakeTree = false;
-
-    cuts.LoadDefault();
-}
-
-MyAnalysis::MyAnalysis(string ifname, string ofname, string treefname)
-{
-    mInFileName = ifname;
-    mOutFileName = ofname;
-    mTreeFileName = treefname;
-    mMakeTree = true;
-
-    cuts.LoadDefault();
+    if (treefname != "") mMakeTree = true;
 }
 
 // *****************************************************************************
@@ -66,9 +51,6 @@ bool MyAnalysis::Run()
     while (Next())
     {
         if (nev % 100 == 0) cout << nev << " events processed..." << endl;
-        //if (ev->particles_rec.size() > 0) ev->Print();
-        //if (ev->particles.size() > 0) ev->Print();
-        //if (ev->nmatches > 0) ev->Print();
 
         if (mMakeTree) FillTree();
         nev++;
@@ -83,6 +65,8 @@ bool MyAnalysis::Run()
 // *****************************************************************************
 bool MyAnalysis::Init()
 {
+    cuts.LoadCuts(mEventSelectionType);
+
     mReader = new podio::ROOTReader();
     mReader->openFile(mInFileName);
 
@@ -115,15 +99,27 @@ bool MyAnalysis::Next()
 
     ReadPODIO();
     Preselection();
+    ElectronSelection();
+    MuonSelection();
     ReconstructEventQuantities();
+    if (mEventSelectionType != 0) DecayVertexSelection();
+    EventSelection();
 
     // Your Analysis begins here
-    TestingSpace();
     AnalyzeQA();
     AnalyzeEfficiency();
     AnalyzeResolution();
     AnalyzeMatching();
     AnalyzeBackground();
+
+    AnalyzeElectronCandidate();
+    if (mEventSelectionType != 0) AnalyzeDecayCandidate();
+    AnalyzeEvent();
+
+    AnalyzeDipole();
+    // Your Analysis ends here
+
+    TestingSpace();
 
     return true;
 }
@@ -131,32 +127,60 @@ bool MyAnalysis::Next()
 // *****************************************************************************
 void MyAnalysis::TestingSpace()
 {
-    if (ev->multiplicity == 0) return;
-
     int ww = 15;
     int i = 0;
 
+    print_vector<string>(ww, {"i", "pdg", "stat", "imother", "px", "py", "pz"});
+    for (auto& [key, sim] : ev->sim) if (key < 10) print_vector<float>(ww, {sim.index, sim.pdg, sim.status, sim.imother, sim.p.X(), sim.p.Y(), sim.p.Z()});
+
+    return;
+    print_vector<string>(ww, {"Q2", "Q2true", "x", "xtrue", "y", "ytrue"});
+    print_vector<float>(ww, {ev->q2, ev->q2true, ev->x, ev->xtrue, ev->y, ev->ytrue});
+    cout << endl;
+    return;
+
+    print_vector<string>(ww, {"id", "pdg", "p", "pz", "pT", "eta", "phi", "vx", "vy", "vz"});
+    if (ev->ele != nullptr) print_vector<float>(ww, {ev->ele->index, ev->sim[ev->ele->isim[0]].pdg, ev->ele->p.Mag(), ev->ele->p.Pz(), ev->ele->p.Pt(), ev->ele->p.Eta(), ev->ele->p.Phi(), ev->ele->vtx.X(), ev->ele->vtx.Y(), ev->ele->vtx.Z()});
+    if (ev->dec1 != nullptr) print_vector<float>(ww, {ev->dec1->index, ev->sim[ev->dec1->isim[0]].pdg, ev->dec1->p.Mag(), ev->dec1->p.Pz(), ev->dec1->p.Pt(), ev->dec1->p.Eta(), ev->dec1->p.Phi(), ev->dec1->vtx.X(), ev->dec1->vtx.Y(), ev->dec1->vtx.Z()});
+    if (ev->dec2 != nullptr) print_vector<float>(ww, {ev->dec2->index, ev->sim[ev->dec2->isim[0]].pdg, ev->dec2->p.Mag(), ev->dec2->p.Pz(), ev->dec2->p.Pt(), ev->dec2->p.Eta(), ev->dec2->p.Phi(), ev->dec2->vtx.X(), ev->dec2->vtx.Y(), ev->dec2->vtx.Z()});
+    cout << endl;
+    return;
+
+    //
+    bool isgood = false;
+    for (auto& [key, rec] : ev->rec)
+    {
+        auto& sim = ev->sim[rec.isim[0]];
+        if (rec.type == REC_TYPE_SIGNAL && sim.pdg == 11 && rec.p.Mag()/rec.Enear_01 < 0.55 && rec.p.Mag()/rec.Enear_01 > 0.45) isgood = true;
+    }
+    if (!isgood) return;
+
     cout << endl;
     cout << "Event:" << endl;
-    print_vector<string>({"id", "istrue", "Q2", "x", "y", "pe", "pZe", "pTe", "etae", "phie"}, ww);
-    print_vector<float>({ev->id, 1, ev->q2true, ev->xtrue, ev->ytrue, ev->peletrue.Mag(), ev->peletrue.Pz(), ev->peletrue.Pt(), ev->peletrue.Eta(), ev->peletrue.Phi()}, ww);
-    print_vector<float>({ev->id, 0, ev->q2, ev->x, ev->y, ev->pele.Mag(), ev->pele.Pz(), ev->pele.Pt(), ev->pele.Eta(), ev->pele.Phi()}, ww);
-
+    print_vector<string>(ww, {"id", "istrue", "Q2", "x", "y", "pe", "pZe", "pTe", "etae", "phie"});
+    print_vector<float>(ww, {ev->id, 1, ev->q2true, ev->xtrue, ev->ytrue, ev->peletrue.Mag(), ev->peletrue.Pz(), ev->peletrue.Pt(), ev->peletrue.Eta(), ev->peletrue.Phi()});
+    print_vector<float>(ww, {ev->id, 0, ev->q2, ev->x, ev->y, ev->pele.Mag(), ev->pele.Pz(), ev->pele.Pt(), ev->pele.Eta(), ev->pele.Phi()});
     cout << endl;
-    print_vector<string>({"multiplicity", "empz", "pTsET", "dphi_e_near", "dR_e_near", "dphi_e_pmiss"}, ww);
-    print_vector<float>({ev->multiplicity, ev->empz, ev->pTsqrtET, ev->dphi_e_near, ev->dR_e_near, ev->dphi_e_pmiss}, ww);
 
-
+    print_vector<string>(ww, {"pTmiss", "eta", "phi"});
+    print_vector<float>(ww, {ev->pmiss.Pt(), ev->pmiss.Eta(), ev->pmiss.Phi()});
     cout << endl;
+
+    print_vector<string>(ww, {"multiplicity", "empz", "pTsET", "dphi_e_near", "dR_e_near", "dphi_e_pmiss"});
+    print_vector<float>(ww, {ev->multiplicity, ev->empz, ev->pTsqrtET, ev->dphi_e_near, ev->dR_e_near, ev->dphi_e_pmiss});
+    cout << endl;
+
+    /*
     cout << "Gen:" << endl;
     i = 0;
     for (auto& [key, sim] : ev->sim)
     {
         if (sim.status % 1000 != 1 || int(sim.status / 1000) == 2) continue;
-        if (i == 0) print_vector<string>({"i", "stat", "pdg", "ene", "p", "pz", "pT", "eta", "phi"}, ww);
-        print_vector<float>({i, sim.status, sim.pdg, sim.ene, sim.p.Mag(), sim.p.Z(), sim.p.Pt(), sim.p.Eta(), sim.p.Phi()}, ww);
+        if (i == 0) print_vector<string>(ww, {"i", "stat", "pdg", "ene", "p", "pz", "pT", "eta", "phi"});
+        print_vector<float>(ww, {sim.index, sim.status, sim.pdg, sim.ene, sim.p.Mag(), sim.p.Z(), sim.p.Pt(), sim.p.Eta(), sim.p.Phi()});
         i++;
     }
+    */
 
     cout << endl;
     cout << "Rec:" << endl;
@@ -164,8 +188,10 @@ void MyAnalysis::TestingSpace()
     for (auto& [key, rec] : ev->rec)
     {
         auto& sim = ev->sim[rec.isim[0]];
-        if (i == 0) print_vector<string>({"i", "type", "is_track_b", "is_track_n", "is_track_p", "is_track_t", "pdg", "ene", "p", "pz", "pT", "eta", "phi", "Enear1", "Enear3", "Enear5", "Enear7", "Enear9"}, ww);
-        print_vector<float>({i, rec.type, rec.is_track_b, rec.is_track_n, rec.is_track_p, rec.is_track_t, sim.pdg, rec.ene, rec.p.Mag(), rec.p.Z(), rec.p.Pt(), rec.p.Eta(), rec.p.Phi(), rec.Enear_01, rec.Enear_03, rec.Enear_05, rec.Enear_07, rec.Enear_09}, ww);
+        int ic = -1;
+        if (rec.cluster != nullptr) ic = rec.cluster->index;
+        if (i == 0) print_vector<string>(ww, {"i", "type", "pdg", "ene", "p", "pz", "pT", "eta", "phi", "Enear1", "ic"});
+        print_vector<float>(ww, {rec.index, rec.type, sim.pdg, rec.ene, rec.p.Mag(), rec.p.Z(), rec.p.Pt(), rec.p.Eta(), rec.p.Phi(), rec.Enear_01, ic});
         i++;
     }
 
@@ -175,8 +201,8 @@ void MyAnalysis::TestingSpace()
     for (auto& c : ev->clusters)
     {
         auto& sim = ev->sim[c.isim[0]];
-        if (i == 0) print_vector<string>({"i", "type", "pdg", "ene", "eta", "phi"}, ww);
-        print_vector<float>({i, c.type, sim.pdg, c.ene, c.pos.Eta(), c.pos.Phi(), c.collectionID, c.index, sim.collectionID, sim.index}, ww);
+        if (i == 0) print_vector<string>(ww, {"i", "ene", "eta", "phi"});
+        print_vector<float>(ww, {c.index, c.ene, c.pos.Eta(), c.pos.Phi()});
         i++;
     }
 
@@ -184,32 +210,13 @@ void MyAnalysis::TestingSpace()
 
     cout << endl;
 
-    /*
-    pele = TVector3(0,0,0);
-    peletrue = TVector3(0,0,0);
-    pbeam = TVector3(0,0,0);
-    pion = TVector3(0,0,0);
-    palp = TVector3(0,0,0);
-
-    q2 = 0;
-    pmiss = TVector3(0,0,0);
-    q2true = 0;
-    pmisstrue = TVector3(0,0,0);
-    multiplicity = 0;
-    empz = 0;
-    pTsqrtET = 0;
-
-    dphi_e_near = -1;
-    dR_e_near = -1;
-    dphi_e_pmiss = -1;
-    */
     return;
 }
 
 
 
 template <typename T>
-void print_vector(const vector<T>& vec, int ww)
+void print_vector(int ww, const vector<T>& vec)
 {
     for (const auto& x : vec) cout << setw(ww) << x;
     cout << endl;

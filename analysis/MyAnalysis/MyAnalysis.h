@@ -26,7 +26,19 @@
 #include <podio/Frame.h>
 #include <podio/ROOTReader.h>
 #include <edm4eic/MCRecoClusterParticleAssociationCollection.h>
+#include <edm4eic/TrackClusterMatchCollection.h>
 #include <edm4eic/TrackSegmentCollection.h>
+
+#include <edm4hep/MCParticleCollection.h>
+#include <edm4eic/TrackCollection.h>
+#include <edm4eic/TrackerHitCollection.h>
+#include <edm4eic/ClusterCollection.h>
+#include <edm4eic/ReconstructedParticleCollection.h>
+#include <edm4eic/MCRecoParticleAssociationCollection.h>
+#include <edm4eic/MCRecoTrackParticleAssociationCollection.h>
+#include <edm4eic/VertexCollection.h>
+#include <edm4hep/ParticleIDCollection.h>
+#include <edm4hep/utils/kinematics.h>
 
 #include "MyEvent.h"
 #include "MySelectionCriteria.h"
@@ -41,9 +53,9 @@
 #define NHCAL_SYSTEM_ID 113
 #define PHCAL_SYSTEM_ID 116
 
-const vector<int> TRACK_HIT_BARREL_DETECTOR_IDS = {59, 60, 61, 62, 63, 64, 65, 66, 67, 31, 32, 33, 90, 91, 92};
-const vector<int> TRACK_HIT_NEGATIVE_DETECTOR_IDS = {68, 69, 70, 71, 72, 73, 74, 75, 76, 34, 35, 36, 131, 132};
-const vector<int> TRACK_HIT_POSITIVE_DETECTOR_IDS = {77, 78, 79, 80, 81, 82, 83, 37, 38, 39, 120, 121, 122};
+const vector<int> TRACK_HIT_BARREL_DETECTOR_IDS = {31, 32, 33, 59, 60, 61, 62, 63, 64, 65, 66, 67, 90, 91, 92};
+const vector<int> TRACK_HIT_NEGATIVE_DETECTOR_IDS = {34, 35, 36, 68, 69, 70, 71, 72, 73, 74, 75, 76, 131, 132};
+const vector<int> TRACK_HIT_POSITIVE_DETECTOR_IDS = {37, 38, 39, 77, 78, 79, 80, 81, 82, 83, 120, 121, 122};
 const vector<int> TRACK_HIT_TAGGER_DETECTOR_IDS = {198, 199};
 
 using namespace std;
@@ -61,19 +73,13 @@ private:
     TFile* mTreeFile;
     TTree* mTree;
 
+    int mEventSelectionType;
+
 public:
     // Event Instances
     podio::Frame frame;
     MyEvent* ev;
     unsigned int nev;
-
-    // Calorimeter ID
-    uint32_t collectionID_BEMC;
-    uint32_t collectionID_NEMC;
-    uint32_t collectionID_PEMC;
-    uint32_t collectionID_BHCal;
-    uint32_t collectionID_NHCal;
-    uint32_t collectionID_PHCal;
 
 
     // Selection Cuts
@@ -87,11 +93,12 @@ public:
 
 public:
     MyAnalysis();
-    MyAnalysis(string ifname, string ofname);
-    MyAnalysis(string ifname, string ofname, string treefname);
+    MyAnalysis(int event_type, string ifname, string ofname, string treefname = "");
     ~MyAnalysis();
 
     bool Run();
+
+    // MyAnalysis.cxx
 private:
     bool Init();
     bool Next();
@@ -104,21 +111,39 @@ private:
     void TestingSpace();
 
     // MyAnalysisHistogram.cxx
+private:
     void ReserveHistograms();
 
     // MyAnalysisReadPODIO.cxx
+private:
     bool ReadPODIO();
 
     // MyAnalysisReconstruction.cxx
+private:
     bool Preselection();
     bool ReconstructEventQuantities(); //Truth-matched calculation
+    bool ElectronSelection();
+    bool MuonSelection();
+    bool DecayVertexSelection();
+    bool EventSelection();
 
-    // MyAnalysisCollection.cxx
+    // MyAnalysisQA.cxx
+private:
     void AnalyzeQA();
     void AnalyzeEfficiency();
     void AnalyzeResolution();
     void AnalyzeMatching();
     void AnalyzeBackground();
+
+    // MyAnalysisSignal.cxx
+private:
+    void AnalyzeElectronCandidate();
+    void AnalyzeDecayCandidate();
+    void AnalyzeEvent();
+
+    // MyAnalysisDipole.cxx
+private:
+    void AnalyzeDipole();
 };
 
 #endif

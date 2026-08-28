@@ -8,8 +8,12 @@
 #pragma link C++ class std::vector<MyEvent>+;
 #pragma link C++ class MyGeneratedParticle+;
 #pragma link C++ class std::vector<MyGeneratedParticle>+;
+#pragma link C++ class MyHit+;
+#pragma link C++ class std::vector<MyHit>+;
 #pragma link C++ class MyReconstructedParticle+;
 #pragma link C++ class std::vector<MyReconstructedParticle>+;
+#pragma link C++ class MySecondaryVertex+;
+#pragma link C++ class std::vector<MySecondaryVertex>+;
 #pragma link C++ class MySelectionCriteria+;
 #pragma link C++ class std::vector<MySelectionCriteria>+;
 #endif

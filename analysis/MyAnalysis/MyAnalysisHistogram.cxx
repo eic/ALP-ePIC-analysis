@@ -6,8 +6,11 @@ void reserve_qa_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<strin
 void reserve_eff_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3);
 void reserve_res_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3);
 void reserve_match_EMC_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3);
-void reserve_cluster_QA_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3);
 void reserve_background_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3);
+void reserve_electron_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3);
+void reserve_signal_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3);
+
+void reserve_dipole_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3);
 
 // *****************************************************************************
 vector<float> pTbins = binning(100, 0, 5);
@@ -15,8 +18,8 @@ vector<float> etabins = binning(100, -10, 10);
 vector<float> phibins = binning(100, -TMath::Pi(), TMath::Pi());
 vector<float> pTbins_coarse = binning(20, 0, 5);
 vector<float> etabins_coarse = binning(20, -10, 10);
-vector<float> detabins = binning(100, 0, 5);
-vector<float> dphibins = binning(100, 0, TMath::Pi());
+vector<float> detabins = binning(100, 0, 0.5);
+vector<float> dphibins = binning(100, 0, 0.5);
 
 
 vector<float> pbins = binning(100, 0, 10);
@@ -28,6 +31,8 @@ vector<float> ecalbins = binning(5, 0, 5);
 
 vector<float> sbins = binning(20, 0, 20);
 vector<float> q2bins = logbinning(200, 0.001, 1000.0);
+vector<float> xbins = logbinning(150, 0.001, 1.0);
+vector<float> ybins = binning(100, 0.0, 1.0);
 vector<float> ratbins = binning(100, 0, 2);
 vector<float> ratbins_wide = binning(100, 0, 3);
 vector<float> fracbins = binning(100, 0, 1);
@@ -53,25 +58,132 @@ void MyAnalysis::ReserveHistograms()
     reserve_eff_histograms(h1, h2, h3);
     reserve_res_histograms(h1, h2, h3);
     reserve_match_EMC_histograms(h1, h2, h3);
-    reserve_cluster_QA_histograms(h1, h2, h3);
     reserve_background_histograms(h1, h2, h3);
+    reserve_electron_histograms(h1, h2, h3);
+    reserve_signal_histograms(h1, h2, h3);
 
-    for (map<string,TH1*>::const_iterator itr = h1.begin(); itr != h1.end(); ++itr) itr->second->Sumw2();
-    for (map<string,TH2*>::const_iterator itr = h2.begin(); itr != h2.end(); ++itr) itr->second->Sumw2();
-    for (map<string,TH3*>::const_iterator itr = h3.begin(); itr != h3.end(); ++itr) itr->second->Sumw2();
+    reserve_dipole_histograms(h1, h2, h3);
+
+    for (auto& [key, hist] : h1) hist->Sumw2();
+    for (auto& [key, hist] : h2) hist->Sumw2();
+    for (auto& [key, hist] : h3) hist->Sumw2();
 }
 
 // *****************************************************************************
-void reserve_cluster_QA_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3)
+void reserve_dipole_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3)
 {
-    //vector<float> rbins_becal = {};
-    vector<float> zbins_necal = binning(108, -4200, -1500);
-    //vector<float> zbins_pecal = binning();
+    vector<float> q2s = logbinning(50, 0.1, 10000.0);
+    vector<float> xs = logbinning(50, 0.00001, 1.0);
+    vector<float> phis = binning(120, -TMath::Pi(), TMath::Pi());
+    vector<float> coss = binning(50, -1, 1);
 
+    h3["Test_Dipole_Inclusive_Up__phi_x_Q2"] = new TH3F("Test_Dipole_Inclusive_Up__phi_x_Q2", ";#phi;x_{Bj};Q^{2} (GeV^{2})", phis.size() - 1, &phis[0], xs.size() - 1, &xs[0], q2s.size() - 1, &q2s[0]);
+    h3["Test_Dipole_Inclusive_Down__phi_x_Q2"] = new TH3F("Test_Dipole_Inclusive_Down__phi_x_Q2", ";#phi;x_{Bj};Q^{2} (GeV^{2})", phis.size() - 1, &phis[0], xs.size() - 1, &xs[0], q2s.size() - 1, &q2s[0]);
 
+    h3["Test_Dipole_Inclusive_Up__invphi_x_Q2"] = new TH3F("Test_Dipole_Inclusive_Up__invphi_x_Q2", ";#phi;x_{Bj};Q^{2} (GeV^{2})", phis.size() - 1, &phis[0], xs.size() - 1, &xs[0], q2s.size() - 1, &q2s[0]);
+    h3["Test_Dipole_Inclusive_Down__invphi_x_Q2"] = new TH3F("Test_Dipole_Inclusive_Down__invphi_x_Q2", ";#phi;x_{Bj};Q^{2} (GeV^{2})", phis.size() - 1, &phis[0], xs.size() - 1, &xs[0], q2s.size() - 1, &q2s[0]);
+
+    h3["Test_Dipole_Inclusive__dphi_x_Q2"] = new TH3F("Test_Dipole_Inclusive__dphi_x_Q2", ";#phi_{true} - #phi;x_{Bj};Q^{2} (GeV^{2})", phis.size() - 1, &phis[0], xs.size() - 1, &xs[0], q2s.size() - 1, &q2s[0]);
+    h3["Test_Dipole_Inclusive__dcosdphi_x_Q2"] = new TH3F("Test_Dipole_Inclusive__dcosdphi_x_Q2", ";cos(#phi_{true}) - cos(#phi);x_{Bj};Q^{2} (GeV^{2})", coss.size() - 1, &coss[0], xs.size() - 1, &xs[0], q2s.size() - 1, &q2s[0]);
+    h3["Test_Dipole_Inclusive__xtruex_x_Q2"] = new TH3F("Test_Dipole_Inclusive__xtruex_x_Q2", ";x_{Bj,true} / x_{Bj};x_{Bj};Q^{2} (GeV^{2})", ratbins_wide.size() - 1, &ratbins_wide[0], xs.size() - 1, &xs[0], q2s.size() - 1, &q2s[0]);
+    h3["Test_Dipole_Inclusive__Q2trueQ2_x_Q2"] = new TH3F("Test_Dipole_Inclusive__Q2trueQ2_x_Q2", ";Q^{2}_{true} / Q^{2};x_{Bj};Q^{2} (GeV^{2})", ratbins_wide.size() - 1, &ratbins_wide[0], xs.size() - 1, &xs[0], q2s.size() - 1, &q2s[0]);
+    h3["Test_Dipole_Inclusive__matched_x_Q2"] = new TH3F("Test_Dipole_Inclusive__matched_x_Q2", ";#epsilon_{e};x_{Bj};Q^{2} (GeV^{2})", typebins.size() - 1, &typebins[0], xs.size() - 1, &xs[0], q2s.size() - 1, &q2s[0]);
+}
+
+// *****************************************************************************
+void reserve_signal_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3)
+{
+    h2["Final_Event__Q2_bitmask"] = new TH2F("Final_Event__Q2_bitmask", ";Q^{2} (GeV^{2})", q2bins.size() - 1, &q2bins[0], maskbins.size() - 1, &maskbins[0]);
+    h2["Final_Event__x_bitmask"] = new TH2F("Final_Event__x_bitmask", ";x_{Bj}", xbins.size() - 1, &xbins[0], maskbins.size() - 1, &maskbins[0]);
+    h2["Final_Event__y_bitmask"] = new TH2F("Final_Event__y_bitmask", ";y", ybins.size() - 1, &ybins[0], maskbins.size() - 1, &maskbins[0]);
+
+    h2["Final_Electron__pT_bitmask"] = new TH2F("Final_Electron__pT_bitmask", ";p_{T,e} (GeV)", pTbins.size() - 1, &pTbins[0], maskbins.size() - 1, &maskbins[0]);
+    h2["Final_Electron__p_bitmask"] = new TH2F("Final_Electron__p_bitmask", ";p_{e} (GeV)", pbins.size() - 1, &pbins[0], maskbins.size() - 1, &maskbins[0]);
+    h2["Final_Electron__eta_bitmask"] = new TH2F("Final_Electron__eta_bitmask", ";#eta_{e}", etabins.size() - 1, &etabins[0], maskbins.size() - 1, &maskbins[0]);
+    h2["Final_Electron__phi_bitmask"] = new TH2F("Final_Electron__phi_bitmask", ";#phi_{e}", phibins.size() - 1, &phibins[0], maskbins.size() - 1, &maskbins[0]);
+
+    h2["Final_Event__multiplicity_bitmask"] = new TH2F("Final_Event__multiplicity_bitmask", ";N_{trk}", 100, 0, 100, maskbins.size() - 1, maskbins[0], maskbins.back());
+    h2["Final_Event__empz_bitmask"] = new TH2F("Final_Event__empz_bitmask", ";E - P_{z} (GeV)", 200, 0, 100, maskbins.size() - 1, maskbins[0], maskbins.back());
+    h2["Final_Event__pTET_bitmask"] = new TH2F("Final_Event__pTET_bitmask", ";p_{T}/E_{T}", 110, 0, 1.1, maskbins.size() - 1, maskbins[0], maskbins.back());
 }
 
 
+// *****************************************************************************
+void reserve_electron_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3)
+{
+    h2["EID__ptypepid_ptype"] = new TH2F("EID__ptypepid_ptype", ";particle type (PID);particle type (Gen)", 10, 0, 10, 10, 0, 10);
+
+    h3["EID_BT__ptypepid_ptype_p"] = new TH3F("EID_BT__ptypepid_ptype_p", ";particle type (PID);particle type (Gen)", 10, 0, 10, 10, 0, 10, 100, 0, 10);
+    h3["EID_NT__ptypepid_ptype_p"] = new TH3F("EID_NT__ptypepid_ptype_p", ";particle type (PID);particle type (Gen)", 10, 0, 10, 10, 0, 10, 100, 0, 10);
+    h3["EID_PT__ptypepid_ptype_p"] = new TH3F("EID_PT__ptypepid_ptype_p", ";particle type (PID);particle type (Gen)", 10, 0, 10, 10, 0, 10, 100, 0, 10);
+
+    h2["EID__Enearfrac01_ptype"] = new TH2F("EID__Enearfrac01_ptype", ";p_{trk}/E_{R<0.1} (GeV)", 110, 0, 1.1, 10, 0, 10);
+    h2["EID__Enearfrac03_ptype"] = new TH2F("EID__Enearfrac03_ptype", ";p_{trk}/E_{R<0.3} (GeV)", 110, 0, 1.1, 10, 0, 10);
+    h2["EID__Enearfrac05_ptype"] = new TH2F("EID__Enearfrac05_ptype", ";p_{trk}/E_{R<0.5} (GeV)", 110, 0, 1.1, 10, 0, 10);
+    h2["EID__Enearfrac07_ptype"] = new TH2F("EID__Enearfrac07_ptype", ";p_{trk}/E_{R<0.7} (GeV)", 110, 0, 1.1, 10, 0, 10);
+    h2["EID__Enearfrac09_ptype"] = new TH2F("EID__Enearfrac09_ptype", ";p_{trk}/E_{R<0.9} (GeV)", 110, 0, 1.1, 10, 0, 10);
+
+    h2["EID_ECal__Enearfrac01_ptype"] = new TH2F("EID_ECal__Enearfrac01_ptype", ";p_{trk}/E_{R<0.1} (GeV)", 110, 0, 1.1, 10, 0, 10);
+    h2["EID_ECal__Enearfrac03_ptype"] = new TH2F("EID_ECal__Enearfrac03_ptype", ";p_{trk}/E_{R<0.3} (GeV)", 110, 0, 1.1, 10, 0, 10);
+    h2["EID_ECal__Enearfrac05_ptype"] = new TH2F("EID_ECal__Enearfrac05_ptype", ";p_{trk}/E_{R<0.5} (GeV)", 110, 0, 1.1, 10, 0, 10);
+    h2["EID_ECal__Enearfrac07_ptype"] = new TH2F("EID_ECal__Enearfrac07_ptype", ";p_{trk}/E_{R<0.7} (GeV)", 110, 0, 1.1, 10, 0, 10);
+    h2["EID_ECal__Enearfrac09_ptype"] = new TH2F("EID_ECal__Enearfrac09_ptype", ";p_{trk}/E_{R<0.9} (GeV)", 110, 0, 1.1, 10, 0, 10);
+
+    h2["EID_BEMC__radius_ptype"] = new TH2F("EID_BEMC__radius_ptype", ";R_{cls}", 100, 0, 400, 10, 0, 10);
+    h2["EID_BEMC__dispersion_ptype"] = new TH2F("EID_BEMC__dispersion_ptype", ";#sigma", 100, 0, 400, 10, 0, 10);
+    h2["EID_BEMC__nhits_ptype"] = new TH2F("EID_BEMC__nhits_ptype", ";N_{cls,hits}", 200, 0, 200, 10, 0, 10);
+    h2["EID_BEMC__nhitsp_ptype"] = new TH2F("EID_BEMC__nhitsp_ptype", ";N_{cls,hits}/p_{trk}", 400, 0, 100, 10, 0, 10);
+    h2["EID_BEMC__Ep_ptype"] = new TH2F("EID_BEMC__Ep_ptype", ";E_{cls}/p_{trk}", 150, 0, 3, 10, 0, 10);
+
+    h2["EID_NEMC__radius_ptype"] = new TH2F("EID_NEMC__radius_ptype", ";R_{cls}", 100, 0, 400, 10, 0, 10);
+    h2["EID_NEMC__dispersion_ptype"] = new TH2F("EID_NEMC__dispersion_ptype", ";#sigma", 100, 0, 400, 10, 0, 10);
+    h2["EID_NEMC__nhits_ptype"] = new TH2F("EID_NEMC__nhits_ptype", ";N_{cls,hits}", 200, 0, 200, 10, 0, 10);
+    h2["EID_NEMC__nhitsp_ptype"] = new TH2F("EID_NEMC__nhitsp_ptype", ";N_{cls,hits}/p_{trk}", 400, 0, 100, 10, 0, 10);
+    h2["EID_NEMC__Ep_ptype"] = new TH2F("EID_NEMC__Ep_ptype", ";E_{cls}/p_{trk}", 150, 0, 3, 10, 0, 10);
+
+    h2["EID_PEMC__radius_ptype"] = new TH2F("EID_PEMC__radius_ptype", ";R_{cls}", 100, 0, 400, 10, 0, 10);
+    h2["EID_PEMC__dispersion_ptype"] = new TH2F("EID_PEMC__dispersion_ptype", ";#sigma", 100, 0, 400, 10, 0, 10);
+    h2["EID_PEMC__nhits_ptype"] = new TH2F("EID_PEMC__nhits_ptype", ";N_{cls,hits}", 200, 0, 200, 10, 0, 10);
+    h2["EID_PEMC__nhitsp_ptype"] = new TH2F("EID_PEMC__nhitsp_ptype", ";N_{cls,hits}/p_{trk}", 400, 0, 100, 10, 0, 10);
+    h2["EID_PEMC__Ep_ptype"] = new TH2F("EID_PEMC__Ep_ptype", ";E_{cls}/p_{trk}", 150, 0, 3, 10, 0, 10);
+
+    h3["EID_BEMC__p_radius_ptype"] = new TH3F("EID_BEMC__p_radius_ptype", ";p_{trk} (GeV);R_{cls} (mm)", 100, 0, 10, 100, 0, 400, 10, 0, 10);
+    h3["EID_BEMC__p_dispersion_ptype"] = new TH3F("EID_BEMC__p_dispersion_ptype", ";p_{trk} (GeV);#sigma_{cls} (mm)", 100, 0, 10, 100, 0, 400, 10, 0, 10);
+    h3["EID_BEMC__p_nhits_ptype"] = new TH3F("EID_BEMC__p_nhits_ptype", ";p_{trk} (GeV);N_{cls,hits}", 100, 0, 10, 200, 0, 200, 10, 0, 10);
+    h3["EID_BEMC__p_nhitsp_ptype"] = new TH3F("EID_BEMC__p_nhitsp_ptype", ";p_{trk} (GeV);N_{cls,hits}/p_{trk} (GeV^{-1})", 100, 0, 10, 400, 0, 100, 10, 0, 10);
+    h3["EID_BEMC__p_Ep_ptype"] = new TH3F("EID_BEMC__p_Ep_ptype", ";p_{trk} (GeV);E_{cls}/p_{trk}", 100, 0, 10, 150, 0, 3, 10, 0, 10);
+
+    h3["EID_NEMC__p_radius_ptype"] = new TH3F("EID_NEMC__p_radius_ptype", ";p_{trk} (GeV);R_{cls} (mm)", 100, 0, 10, 100, 0, 400, 10, 0, 10);
+    h3["EID_NEMC__p_dispersion_ptype"] = new TH3F("EID_NEMC__p_dispersion_ptype", ";p_{trk} (GeV);#sigma_{cls} (mm)", 100, 0, 10, 100, 0, 400, 10, 0, 10);
+    h3["EID_NEMC__p_nhits_ptype"] = new TH3F("EID_NEMC__p_nhits_ptype", ";p_{trk} (GeV);N_{cls,hits}", 100, 0, 10, 200, 0, 200, 10, 0, 10);
+    h3["EID_NEMC__p_nhitsp_ptype"] = new TH3F("EID_NEMC__p_nhitsp_ptype", ";p_{trk} (GeV);N_{cls,hits}/p_{trk} (GeV^{-1})", 100, 0, 10, 400, 0, 100, 10, 0, 10);
+    h3["EID_NEMC__p_Ep_ptype"] = new TH3F("EID_NEMC__p_Ep_ptype", ";p_{trk} (GeV);E_{cls}/p_{trk}", 100, 0, 10, 150, 0, 3, 10, 0, 10);
+
+    h3["EID_PEMC__p_radius_ptype"] = new TH3F("EID_PEMC__p_radius_ptype", ";p_{trk} (GeV);R_{cls} (mm)", 100, 0, 10, 100, 0, 400, 10, 0, 10);
+    h3["EID_PEMC__p_dispersion_ptype"] = new TH3F("EID_PEMC__p_dispersion_ptype", ";p_{trk} (GeV);#sigma_{cls} (mm)", 100, 0, 10, 100, 0, 400, 10, 0, 10);
+    h3["EID_PEMC__p_nhits_ptype"] = new TH3F("EID_PEMC__p_nhits_ptype", ";p_{trk} (GeV);N_{cls,hits}", 100, 0, 10, 200, 0, 200, 10, 0, 10);
+    h3["EID_PEMC__p_nhitsp_ptype"] = new TH3F("EID_PEMC__p_nhitsp_ptype", ";p_{trk} (GeV);N_{cls,hits}/p_{trk} (GeV^{-1})", 100, 0, 10, 400, 0, 100, 10, 0, 10);
+    h3["EID_PEMC__p_Ep_ptype"] = new TH3F("EID_PEMC__p_Ep_ptype", ";p_{trk} (GeV);E_{cls}/p_{trk}", 100, 0, 10, 150, 0, 3, 10, 0, 10);
+
+    h3["EID_BT__maxscore_p_ptype"] = new TH3F("EID_BT__maxscore_p_ptype", ";score (Max);p_{trk} (GeV)", 110, 0, 1.1, 100, 0, 10, 10, 0, 10);
+    h3["EID_NT__maxscore_p_ptype"] = new TH3F("EID_NT__maxscore_p_ptype", ";score (Max);p_{trk} (GeV)", 110, 0, 1.1, 100, 0, 10, 10, 0, 10);
+    h3["EID_PT__maxscore_p_ptype"] = new TH3F("EID_PT__maxscore_p_ptype", ";score (Max);p_{trk} (GeV)", 110, 0, 1.1, 100, 0, 10, 10, 0, 10);
+
+    h3["EID_BT__score_p_ptype"] = new TH3F("EID_BT__score_p_ptype", ";score (Sum);p_{trk} (GeV)", 110, 0, 1.1, 100, 0, 10, 10, 0, 10);
+    h3["EID_NT__score_p_ptype"] = new TH3F("EID_NT__score_p_ptype", ";score (Sum);p_{trk} (GeV)", 110, 0, 1.1, 100, 0, 10, 10, 0, 10);
+    h3["EID_PT__score_p_ptype"] = new TH3F("EID_PT__score_p_ptype", ";score (Sum);p_{trk} (GeV)", 110, 0, 1.1, 100, 0, 10, 10, 0, 10);
+
+    h3["EID_BT_ele__score_p_eta"] = new TH3F("EID_BT_ele__score_p_eta", ";score (Sum);p_{trk} (GeV);#eta_{trk}", 110, 0, 1.1, 100, 0, 10, 100, -4, 4);
+    h3["EID_NT_ele__score_p_eta"] = new TH3F("EID_NT_ele__score_p_eta", ";score (Sum);p_{trk} (GeV);#eta_{trk}", 110, 0, 1.1, 100, 0, 10, 100, -4, 4);
+    h3["EID_PT_ele__score_p_eta"] = new TH3F("EID_PT_ele__score_p_eta", ";score (Sum);p_{trk} (GeV);#eta_{trk}", 110, 0, 1.1, 100, 0, 10, 100, -4, 4);
+
+    h3["EID_BT_eletrue__score_p_eta"] = new TH3F("EID_BT_eletrue__score_p_eta", ";score (Sum);p_{trk} (GeV);#eta_{trk}", 110, 0, 1.1, 100, 0, 10, 100, -4, 4);
+    h3["EID_NT_eletrue__score_p_eta"] = new TH3F("EID_NT_eletrue__score_p_eta", ";score (Sum);p_{trk} (GeV);#eta_{trk}", 110, 0, 1.1, 100, 0, 10, 100, -4, 4);
+    h3["EID_PT_eletrue__score_p_eta"] = new TH3F("EID_PT_eletrue__score_p_eta", ";score (Sum);p_{trk} (GeV);#eta_{trk}", 110, 0, 1.1, 100, 0, 10, 100, -4, 4);
+}
+
+
+// *****************************************************************************
 void reserve_background_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<string,TH3*>& h3)
 {
     // Against Machine Background
@@ -79,6 +191,7 @@ void reserve_background_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, m
     h1["QA_BGR_Event__ntrks"] = new TH1F("QA_BGR_Event__ntrks", ";N_{trk}", 50, 0, 50);
     h1["QA_BGR_Event__empz"] = new TH1F("QA_BGR_Event__empz", ";E-P_{z}", 100, 0, 50);
     h1["QA_BGR_Event__pTsqrtET"] = new TH1F("QA_BGR_Event__pTsqrtET", ";p_{T}/#sqrt{E_{T}}", 100, 0, 5);
+    h1["QA_BGR_Event__pTET"] = new TH1F("QA_BGR_Event__pTET", ";p_{T}/E_{T}", 100, 0, 2);
     h1["QA_BGR_Event__pTmiss"] = new TH1F("QA_BGR_Event__pTmiss", ";p_{T,miss}", 100, 0, 5);
 
     h2["QA_BGR_Track__nhits_type"] = new TH2F("QA_BGR_Track__nhits_type", ";N_{hit}", 20, 0, 20, 10, 0, 10);
@@ -86,17 +199,17 @@ void reserve_background_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, m
     h2["QA_BGR_Track__pT_type"] = new TH2F("QA_BGR_Track__pT_type", ";p_{T} (GeV)", pTbins.size() - 1, &pTbins[0], typebins.size() - 1, &typebins[0]);
     h2["QA_BGR_Track__eta_type"] = new TH2F("QA_BGR_Track__eta_type", ";#eta", etabins.size() - 1, &etabins[0], typebins.size() - 1, &typebins[0]);
 
-    h2["QA_BGR_TrackCluster__dphi_type"] = new TH2F("QA_BGR_TrackCluster__dphi_type", ";#Delta#phi_{trk,cls}", dphibins.size() - 1, &dphibins[0], typebins.size() - 1, &typebins[0]);
-    h2["QA_BGR_TrackCluster__deta_type"] = new TH2F("QA_BGR_TrackCluster__deta_type", ";#Delta#eta_{trk,cls}", detabins.size() - 1, &detabins[0], typebins.size() - 1, &typebins[0]);
-    h2["QA_BGR_TrackCluster__dR_type"] = new TH2F("QA_BGR_TrackCluster__dR_type", ";#DeltaR_{trk,cls}", detabins.size() - 1, &detabins[0], typebins.size() - 1, &typebins[0]);
-    h2["QA_BGR_TrackCluster__Ep_type"] = new TH2F("QA_BGR_TrackCluster__Ep_type", ";E_{cls}/p_{trk}", ratbins_wide.size() - 1, &ratbins_wide[0], typebins.size() - 1, &typebins[0]);
-    h3["QA_BGR_TrackCluster__p_Ep_type"] = new TH3F("QA_BGR_TrackCluster__p_Ep_type", ";p_{trk} (GeV);E_{cls}/p_{trk}", pbins.size() - 1, &pbins[0], ratbins_wide.size() - 1, &ratbins_wide[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_Track__Enear01_type"] = new TH2F("QA_BGR_Track__Enear01_type", ";E_{trk,R<0.1} (GeV)", pbins.size() - 1, &pbins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_Track__Enear03_type"] = new TH2F("QA_BGR_Track__Enear03_type", ";E_{trk,R<0.3} (GeV)", pbins.size() - 1, &pbins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_Track__Enear05_type"] = new TH2F("QA_BGR_Track__Enear05_type", ";E_{trk,R<0.5} (GeV)", pbins.size() - 1, &pbins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_Track__Enear07_type"] = new TH2F("QA_BGR_Track__Enear07_type", ";E_{trk,R<0.7} (GeV)", pbins.size() - 1, &pbins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_Track__Enear09_type"] = new TH2F("QA_BGR_Track__Enear09_type", ";E_{trk,R<0.9} (GeV)", pbins.size() - 1, &pbins[0], typebins.size() - 1, &typebins[0]);
 
-    h2["QA_BGR_TrackNearCluster__dphi_type"] = new TH2F("QA_BGR_TrackNearCluster__dphi_type", ";#Delta#phi_{trk,cls}", dphibins.size() - 1, &dphibins[0], typebins.size() - 1, &typebins[0]);
-    h2["QA_BGR_TrackNearCluster__deta_type"] = new TH2F("QA_BGR_TrackNearCluster__deta_type", ";#Delta#eta_{trk,cls}", detabins.size() - 1, &detabins[0], typebins.size() - 1, &typebins[0]);
-    h2["QA_BGR_TrackNearCluster__dR_type"] = new TH2F("QA_BGR_TrackNearCluster__dR_type", ";#DeltaR_{trk,cls}", detabins.size() - 1, &detabins[0], typebins.size() - 1, &typebins[0]);
-    h2["QA_BGR_TrackNearCluster__Ep_type"] = new TH2F("QA_BGR_TrackNearCluster__Ep_type", ";E_{cls}/p_{trk}", ratbins_wide.size() - 1, &ratbins_wide[0], typebins.size() - 1, &typebins[0]);
-    h3["QA_BGR_TrackNearCluster__p_Ep_type"] = new TH3F("QA_BGR_TrackNearCluster__p_Ep_type", ";p_{trk} (GeV);E_{cls}/p_{trk}", pbins.size() - 1, &pbins[0], ratbins_wide.size() - 1, &ratbins_wide[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_Track__Enearfrac01_type"] = new TH2F("QA_BGR_Track__Enearfrac01_type", ";E_{trk}/E_{trk,R<0.1}", ratbins.size() - 1, &ratbins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_Track__Enearfrac03_type"] = new TH2F("QA_BGR_Track__Enearfrac03_type", ";E_{trk}/E_{trk,R<0.3}", ratbins.size() - 1, &ratbins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_Track__Enearfrac05_type"] = new TH2F("QA_BGR_Track__Enearfrac05_type", ";E_{trk}/E_{trk,R<0.5}", ratbins.size() - 1, &ratbins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_Track__Enearfrac07_type"] = new TH2F("QA_BGR_Track__Enearfrac07_type", ";E_{trk}/E_{trk,R<0.7}", ratbins.size() - 1, &ratbins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_Track__Enearfrac09_type"] = new TH2F("QA_BGR_Track__Enearfrac09_type", ";E_{trk}/E_{trk,R<0.9}", ratbins.size() - 1, &ratbins[0], typebins.size() - 1, &typebins[0]);
 
     h2["QA_BGR_Vertex__vz_type"] = new TH2F("QA_BGR_Vertex__vz_type", ";Z_{vtx}", 100, -300, 300, 10, 0, 10);
     h2["QA_BGR_Vertex__vx_type"] = new TH2F("QA_BGR_Vertex__vx_type", ";X_{vtx}", 100, -10, 10, 10, 0, 10);
@@ -107,6 +220,27 @@ void reserve_background_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, m
     h2["QA_BGR_Cluster__eta_type"] = new TH2F("QA_BGR_Cluster__eta_type", ";#eta_{cls}", etabins.size() - 1, &etabins[0], typebins.size() - 1, &typebins[0]);
     h3["QA_BGR_Cluster__eta_E_type"] = new TH3F("QA_BGR_Cluster__eta_E_type", ";#eta_{cls};E_{cls} (GeV)", etabins.size() - 1, &etabins[0], pbins.size() - 1, &pbins[0], typebins.size() - 1, &typebins[0]);
 
+    h2["QA_BGR_TrackCluster__dphi_type"] = new TH2F("QA_BGR_TrackCluster__dphi_type", ";#Delta#phi_{trk,cls}", dphibins.size() - 1, &dphibins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_TrackCluster__deta_type"] = new TH2F("QA_BGR_TrackCluster__deta_type", ";#Delta#eta_{trk,cls}", detabins.size() - 1, &detabins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_TrackCluster__dR_type"] = new TH2F("QA_BGR_TrackCluster__dR_type", ";#DeltaR_{trk,cls}", detabins.size() - 1, &detabins[0], typebins.size() - 1, &typebins[0]);
+    h2["QA_BGR_TrackCluster__Ep_type"] = new TH2F("QA_BGR_TrackCluster__Ep_type", ";E_{cls}/p_{trk}", ratbins_wide.size() - 1, &ratbins_wide[0], typebins.size() - 1, &typebins[0]);
+    h3["QA_BGR_TrackCluster__p_Ep_type"] = new TH3F("QA_BGR_TrackCluster__p_Ep_type", ";p_{trk} (GeV);E_{cls}/p_{trk}", pbins.size() - 1, &pbins[0], ratbins_wide.size() - 1, &ratbins_wide[0], typebins.size() - 1, &typebins[0]);
+
+
+    h3["QA_BGR_BT__nhits_p_type"] = new TH3F("QA_BGR_BT__nhits_p_type", ";N_{hit};p_{trk} (GeV)", 20, 0, 20, 100, 0, 10, 10, 0, 10);
+    h3["QA_BGR_BT__hits_p_type"] = new TH3F("QA_BGR_BT__hits_p_type", ";N_{hit};p_{trk} (GeV)", 150, 0, 150, 100, 0, 10, 10, 0, 10);
+    h3["QA_BGR_BT__ptype_p_type"] = new TH3F("QA_BGR_BT__ptype_p_type", ";PID;p_{trk} (GeV)", 10, 0, 10, 100, 0, 10, 10, 0, 10);
+    h3["QA_BGR_BT__hits_ptype_type"] = new TH3F("QA_BGR_BT__hits_ptype_type", ";hits;PID", 150, 0, 150, 10, 0, 10, 10, 0, 10);
+
+    h3["QA_BGR_NT__nhits_p_type"] = new TH3F("QA_BGR_NT__nhits_p_type", ";N_{hit};p_{trk} (GeV)", 20, 0, 20, 100, 0, 10, 10, 0, 10);
+    h3["QA_BGR_NT__hits_p_type"] = new TH3F("QA_BGR_NT__hits_p_type", ";N_{hit};p_{trk} (GeV)", 150, 0, 150, 100, 0, 10, 10, 0, 10);
+    h3["QA_BGR_NT__ptype_p_type"] = new TH3F("QA_BGR_NT__ptype_p_type", ";PID;p_{trk} (GeV)", 10, 0, 10, 100, 0, 10, 10, 0, 10);
+    h3["QA_BGR_NT__hits_ptype_type"] = new TH3F("QA_BGR_NT__hits_ptype_type", ";hits;PID", 150, 0, 150, 10, 0, 10, 10, 0, 10);
+
+    h3["QA_BGR_PT__nhits_p_type"] = new TH3F("QA_BGR_PT__nhits_p_type", ";N_{hit};p_{trk} (GeV)", 20, 0, 20, 100, 0, 10, 10, 0, 10);
+    h3["QA_BGR_PT__hits_p_type"] = new TH3F("QA_BGR_PT__hits_p_type", ";N_{hit};p_{trk} (GeV)", 150, 0, 150, 100, 0, 10, 10, 0, 10);
+    h3["QA_BGR_PT__ptype_p_type"] = new TH3F("QA_BGR_PT__ptype_p_type", ";PID;p_{trk} (GeV)", 10, 0, 10, 100, 0, 10, 10, 0, 10);
+    h3["QA_BGR_PT__hits_ptype_type"] = new TH3F("QA_BGR_PT__hits_ptype_type", ";hits;PID", 150, 0, 150, 10, 0, 10, 10, 0, 10);
 
 
 }
@@ -186,6 +320,54 @@ void reserve_match_EMC_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, ma
 
     }
 
+    h1["Match_ECAL_true__deta"] = new TH1F("Match_ECAL_true__deta", ";#Delta#eta_{trk,cls}", 100, 0, 0.5);
+    h1["Match_ECAL_true__dphi"] = new TH1F("Match_ECAL_true__dphi", ";#Delta#phi_{trk,cls}", 100, 0, 0.5);
+    h1["Match_ECAL_true__dr"] = new TH1F("Match_ECAL_true__dr", ";#DeltaR_{trk,cls}", 100, 0, 0.5);
+
+
+    h2["Match_ECAL_true__deta_type"] = new TH2F("Match_ECAL_true__deta_type", ";#Delta#eta_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_true__dphi_type"] = new TH2F("Match_ECAL_true__dphi_type", ";#Delta#phi_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_true__dr_type"] = new TH2F("Match_ECAL_true__dr_type", ";#DeltaR_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h3["Match_ECAL_true__dr_Ep_type"] = new TH3F("Match_ECAL_true__dr_Ep_type", ";#DeltaR_{trk,cls};E_{cls}/p_{trk}", 100, 0, 0.5, 100, 0, 2.0, 10, 0, 10);
+
+    h2["Match_ECAL_geom__deta_type"] = new TH2F("Match_ECAL_geom__deta_type", ";#Delta#eta_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_geom__dphi_type"] = new TH2F("Match_ECAL_geom__dphi_type", ";#Delta#phi_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_geom__dr_type"] = new TH2F("Match_ECAL_geom__dr_type", ";#DeltaR_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h3["Match_ECAL_geom__dr_Ep_type"] = new TH3F("Match_ECAL_geom__dr_Ep_type", ";#DeltaR_{trk,cls};E_{cls}/p_{trk}", 100, 0, 0.5, 100, 0, 2.0, 10, 0, 10);
+
+
+    h2["Match_ECAL_true_test1__deta_type"] = new TH2F("Match_ECAL_true_test1__deta_type", ";#Delta#eta_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_true_test1__dphi_type"] = new TH2F("Match_ECAL_true_test1__dphi_type", ";#Delta#phi_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_true_test1__dr_type"] = new TH2F("Match_ECAL_true_test1__dr_type", ";#DeltaR_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h3["Match_ECAL_true_test1__dr_Ep_type"] = new TH3F("Match_ECAL_true_test1__dr_Ep_type", ";#DeltaR_{trk,cls};E_{cls}/p_{trk}", 100, 0, 0.5, 100, 0, 2.0, 10, 0, 10);
+
+    h2["Match_ECAL_geom_test1__deta_type"] = new TH2F("Match_ECAL_geom_test1__deta_type", ";#Delta#eta_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_geom_test1__dphi_type"] = new TH2F("Match_ECAL_geom_test1__dphi_type", ";#Delta#phi_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_geom_test1__dr_type"] = new TH2F("Match_ECAL_geom_test1__dr_type", ";#DeltaR_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h3["Match_ECAL_geom_test1__dr_Ep_type"] = new TH3F("Match_ECAL_geom_test1__dr_Ep_type", ";#DeltaR_{trk,cls};E_{cls}/p_{trk}", 100, 0, 0.5, 100, 0, 2.0, 10, 0, 10);
+
+
+    h2["Match_ECAL_true_test2__deta_type"] = new TH2F("Match_ECAL_true_test2__deta_type", ";#Delta#eta_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_true_test2__dphi_type"] = new TH2F("Match_ECAL_true_test2__dphi_type", ";#Delta#phi_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_true_test2__dr_type"] = new TH2F("Match_ECAL_true_test2__dr_type", ";#DeltaR_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h3["Match_ECAL_true_test2__dr_Ep_type"] = new TH3F("Match_ECAL_true_test2__dr_Ep_type", ";#DeltaR_{trk,cls};E_{cls}/p_{trk}", 100, 0, 0.5, 100, 0, 2.0, 10, 0, 10);
+
+    h2["Match_ECAL_geom_test2__deta_type"] = new TH2F("Match_ECAL_geom_test2__deta_type", ";#Delta#eta_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_geom_test2__dphi_type"] = new TH2F("Match_ECAL_geom_test2__dphi_type", ";#Delta#phi_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_geom_test2__dr_type"] = new TH2F("Match_ECAL_geom_test2__dr_type", ";#DeltaR_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h3["Match_ECAL_geom_test2__dr_Ep_type"] = new TH3F("Match_ECAL_geom_test2__dr_Ep_type", ";#DeltaR_{trk,cls};E_{cls}/p_{trk}", 100, 0, 0.5, 100, 0, 2.0, 10, 0, 10);
+
+
+    h2["Match_ECAL_true_test3__deta_type"] = new TH2F("Match_ECAL_true_test3__deta_type", ";#Delta#eta_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_true_test3__dphi_type"] = new TH2F("Match_ECAL_true_test3__dphi_type", ";#Delta#phi_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_true_test3__dr_type"] = new TH2F("Match_ECAL_true_test3__dr_type", ";#DeltaR_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h3["Match_ECAL_true_test3__dr_Ep_type"] = new TH3F("Match_ECAL_true_test3__dr_Ep_type", ";#DeltaR_{trk,cls};E_{cls}/p_{trk}", 100, 0, 0.5, 100, 0, 2.0, 10, 0, 10);
+
+    h2["Match_ECAL_geom_test3__deta_type"] = new TH2F("Match_ECAL_geom_test3__deta_type", ";#Delta#eta_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_geom_test3__dphi_type"] = new TH2F("Match_ECAL_geom_test3__dphi_type", ";#Delta#phi_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h2["Match_ECAL_geom_test3__dr_type"] = new TH2F("Match_ECAL_geom_test3__dr_type", ";#DeltaR_{trk,cls}", 100, 0, 0.5, 10, 0, 10);
+    h3["Match_ECAL_geom_test3__dr_Ep_type"] = new TH3F("Match_ECAL_geom_test3__dr_Ep_type", ";#DeltaR_{trk,cls};E_{cls}/p_{trk}", 100, 0, 0.5, 100, 0, 2.0, 10, 0, 10);
+
 }
 
 
@@ -214,6 +396,21 @@ void reserve_eff_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<stri
     h2["Eff__pTe_stage"] = new TH2F("Eff__pTe_stage", ";Generated p_{T,e} (GeV)", pTbins.size() - 1, &pTbins[0], sbins.size() - 1, &sbins[0]);
     h2["Eff__etae_stage"] = new TH2F("Eff__etae_stage", ";Generated #eta_{e}", etabins.size() - 1, &etabins[0], sbins.size() - 1, &sbins[0]);
     h2["Eff__pe_stage"] = new TH2F("Eff__pe_stage", ";Generated p_{e} (GeV)", pbins.size() - 1, &pbins[0], sbins.size() - 1, &sbins[0]);
+
+    h2["Eff_BT__Q2_stage"] = new TH2F("Eff_BT__Q2_stage", ";Generated Q^{2} (GeV^{2})", q2bins.size() - 1, &q2bins[0], sbins.size() - 1, &sbins[0]);
+    h2["Eff_BT__pTe_stage"] = new TH2F("Eff_BT__pTe_stage", ";Generated p_{T,e} (GeV)", pTbins.size() - 1, &pTbins[0], sbins.size() - 1, &sbins[0]);
+    h2["Eff_BT__etae_stage"] = new TH2F("Eff_BT__etae_stage", ";Generated #eta_{e}", etabins.size() - 1, &etabins[0], sbins.size() - 1, &sbins[0]);
+    h2["Eff_BT__pe_stage"] = new TH2F("Eff_BT__pe_stage", ";Generated p_{e} (GeV)", pbins.size() - 1, &pbins[0], sbins.size() - 1, &sbins[0]);
+
+    h2["Eff_NT__Q2_stage"] = new TH2F("Eff_NT__Q2_stage", ";Generated Q^{2} (GeV^{2})", q2bins.size() - 1, &q2bins[0], sbins.size() - 1, &sbins[0]);
+    h2["Eff_NT__pTe_stage"] = new TH2F("Eff_NT__pTe_stage", ";Generated p_{T,e} (GeV)", pTbins.size() - 1, &pTbins[0], sbins.size() - 1, &sbins[0]);
+    h2["Eff_NT__etae_stage"] = new TH2F("Eff_NT__etae_stage", ";Generated #eta_{e}", etabins.size() - 1, &etabins[0], sbins.size() - 1, &sbins[0]);
+    h2["Eff_NT__pe_stage"] = new TH2F("Eff_NT__pe_stage", ";Generated p_{e} (GeV)", pbins.size() - 1, &pbins[0], sbins.size() - 1, &sbins[0]);
+
+    h2["Eff_PT__Q2_stage"] = new TH2F("Eff_PT__Q2_stage", ";Generated Q^{2} (GeV^{2})", q2bins.size() - 1, &q2bins[0], sbins.size() - 1, &sbins[0]);
+    h2["Eff_PT__pTe_stage"] = new TH2F("Eff_PT__pTe_stage", ";Generated p_{T,e} (GeV)", pTbins.size() - 1, &pTbins[0], sbins.size() - 1, &sbins[0]);
+    h2["Eff_PT__etae_stage"] = new TH2F("Eff_PT__etae_stage", ";Generated #eta_{e}", etabins.size() - 1, &etabins[0], sbins.size() - 1, &sbins[0]);
+    h2["Eff_PT__pe_stage"] = new TH2F("Eff_PT__pe_stage", ";Generated p_{e} (GeV)", pbins.size() - 1, &pbins[0], sbins.size() - 1, &sbins[0]);
 
     h3["Eff__Q2_pTmiss_stage"] = new TH3F("Eff__Q2_pTmiss_stage", ";Generated Q^{2} (GeV^{2});Generated p_{T,miss} (GeV)", q2bins.size() - 1, &q2bins[0], pTbins.size() - 1, &pTbins[0], sbins.size() - 1, &sbins[0]);
     h3["Eff__Q2_pTe_stage"] = new TH3F("Eff__Q2_pTe_stage", ";Generated Q^{2} (GeV^{2});Generated p_{T,e} (GeV)", q2bins.size() - 1, &q2bins[0], pTbins.size() - 1, &pTbins[0], sbins.size() - 1, &sbins[0]);
@@ -307,6 +504,15 @@ void reserve_qa_histograms(map<string,TH1*>& h1, map<string,TH2*>& h2, map<strin
     h3["QA_rec_BC__eta_phi_type"] = new TH3F("QA_rec_BC__eta_phi_type", ";#eta;#phi", etabins.size() - 1, &etabins[0], phibins.size() - 1, &phibins[0], typebins.size() - 1, &typebins[0]);
     h3["QA_rec_NC__eta_phi_type"] = new TH3F("QA_rec_NC__eta_phi_type", ";#eta;#phi", etabins.size() - 1, &etabins[0], phibins.size() - 1, &phibins[0], typebins.size() - 1, &typebins[0]);
     h3["QA_rec_PC__eta_phi_type"] = new TH3F("QA_rec_PC__eta_phi_type", ";#eta;#phi", etabins.size() - 1, &etabins[0], phibins.size() - 1, &phibins[0], typebins.size() - 1, &typebins[0]);
+
+
+    h1["QA_rec_B0__ncls"] = new TH1F("QA_rec_B0__ncls", ";N_{B0,cls}", 10, 0, 10);
+    h1["QA_rec_B0__E"] = new TH1F("QA_rec_B0__E", ";E_{B0} (GeV)", 400, 0, 100);
+    h1["QA_rec_ZDC__ncls"] = new TH1F("QA_rec_ZDC__ncls", ";N_{ZDC,cls}", 10, 0, 10);
+    h1["QA_rec_ZDC__E"] = new TH1F("QA_rec_ZDC__E", ";E_{B0} (GeV)", 400, 0, 100);
+
+    h1["QA_rec_OMD__nhits"] = new TH1F("QA_rec_OMD__nhits", ";N_{OMD,hits}", 10, 0, 10);
+    h1["QA_rec_RP__nhits"] = new TH1F("QA_rec_RP__nhits", ";N_{RP,hits}", 10, 0, 10);
 }
 
 
