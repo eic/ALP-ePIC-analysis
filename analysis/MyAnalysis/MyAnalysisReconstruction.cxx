@@ -33,6 +33,7 @@ bool MyAnalysis::Preselection()
     // Reconstruction-level
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
 
         if (rec.p.Mag() > cuts.Min_Track_P) rec.isgood_momentum = true;
@@ -42,14 +43,10 @@ bool MyAnalysis::Preselection()
         if (rec.nhits >= cuts.Min_Track_Nhits) rec.isgood_nhits = true;
         if (rec.cluster != nullptr && rec.cluster->ene > cuts.Min_ECal_Cluster_E) rec.isgood_matched_cluster = true;
 
-        /*
-        if (rec.isgood_momentum && rec.isgood_eta && rec.isgood_tracker && rec.isgood_vtx && rec.isgood_nhits)
-        {
-            if (rec.isgood_matched_cluster) rec.isgood = true;
-            if (!rec.isgood_matched_cluster && rec.p.Mag() < cuts.Max_Track_P_PID && rec.pdg != 0) rec.isgood = true;
-        }
-        */
-        if (rec.isgood_momentum && rec.isgood_eta && rec.isgood_tracker && rec.isgood_vtx && rec.isgood_nhits && rec.isgood_matched_cluster) rec.isgood = true;
+        //if (rec.isgood_momentum && rec.isgood_eta && rec.isgood_tracker && rec.isgood_vtx && rec.isgood_nhits && rec.isgood_matched_cluster) rec.isgood = true;
+        //if (rec.isgood_momentum && rec.isgood_eta && rec.isgood_tracker && rec.isgood_vtx && rec.isgood_nhits) rec.isgood = true;
+        if (rec.isgood_momentum && rec.isgood_eta && rec.isgood_tracker && rec.isgood_nhits) rec.isgood = true;
+        if (sim.type == 2) rec.isgood = false;
     }
 
     return true;
@@ -62,15 +59,16 @@ bool MyAnalysis::ElectronSelection()
 {
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
         if (!rec.isgood) continue;
+        if (!rec.isgood_matched_cluster) continue;
 
         if (rec.ene > 0) if (rec.ene / rec.p.Mag() < cuts.Max_Lepton_Ep && rec.ene / rec.p.Mag() > cuts.Min_Lepton_Ep) rec.isgood_Ep = true;
         if (rec.ene > 0 && rec.ene/rec.Enear_ECal_07 > cuts.Min_Lepton_Enearfrac) rec.isgood_Enearfrac = true;
         if (rec.pdg == cuts.PDG_Lepton) rec.isgood_pid = true;
 
         if (rec.isgood_Ep && rec.isgood_Enearfrac) rec.isgood_electron = true;
-        //if (rec.ene == 0 && rec.p.Mag() < cuts.Max_Track_P_PID && rec.pdg == cuts.PDG_Lepton) rec.isgood_electron = true;
     }
 
     // Find electron candidate
@@ -88,14 +86,15 @@ bool MyAnalysis::MuonSelection()
 {
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
         if (!rec.isgood) continue;
         if (rec.isgood_electron) continue;
 
         rec.isgood_muon = true;
 
-        if (abs(sim.pdg) == 13 && ev->sim[sim.imother].pdg == 0 && sim.charge > 0) ev->dec1 = &rec;
-        if (abs(sim.pdg) == 13 && ev->sim[sim.imother].pdg == 0 && sim.charge < 0) ev->dec2 = &rec;
+        if (abs(sim.pdg) == 13 && sim.charge > 0 && (ev->sim[sim.imother].pdg == 0 || ev->sim[sim.imother].pdg == 9000005 || ev->sim[sim.imother].pdg == 6000001)) ev->dec1 = &rec;
+        if (abs(sim.pdg) == 13 && sim.charge < 0 && (ev->sim[sim.imother].pdg == 0 || ev->sim[sim.imother].pdg == 9000005 || ev->sim[sim.imother].pdg == 6000001)) ev->dec2 = &rec;
         if (rec.isgood_muon && rec.charge > 0 && (ev->dec1_candidate == nullptr || ev->dec1_candidate->p.Pt() < rec.p.Pt())) ev->dec1_candidate = &rec;
         if (rec.isgood_muon && rec.charge < 0 && (ev->dec2_candidate == nullptr || ev->dec2_candidate->p.Pt() < rec.p.Pt())) ev->dec2_candidate = &rec;
     }
@@ -134,14 +133,15 @@ bool MyAnalysis::EventSelection()
     if (ev->multiplicity >= cuts.Min_Event_Multiplicity && ev->multiplicity <= cuts.Max_Event_Multiplicity) ev->isgood_multiplicity = true;
     if (ev->empz >= cuts.Min_Event_EMPZ && ev->empz <= cuts.Max_Event_EMPZ) ev->isgood_empz = true;
     if (ev->pTET >= cuts.Min_Event_pTET) ev->isgood_pTET = true;
+    if (ev->clusters_B0.size() + ev->hits_RP.size() + ev->hits_OMD.size() == 0) ev->isgood_farfoward = true;
 
     ev->bitmask = 0;
-    if (ev->isgood_multiplicity) ev->bitmask |= (1 << 0);
-    if (ev->isgood_empz) ev->bitmask |= (1 << 1);
-    if (ev->isgood_pTET) ev->bitmask |= (1 << 2);
-    if (ev->ele_candidate != nullptr) ev->bitmask |= (1 << 3);
+    if (ev->isgood_farfoward) ev->bitmask |= (1 << 0);
+    if (ev->isgood_multiplicity) ev->bitmask |= (1 << 1);
+    if (ev->isgood_empz) ev->bitmask |= (1 << 2);
+    if (ev->isgood_pTET) ev->bitmask |= (1 << 3);
+    if (ev->ele_candidate != nullptr) ev->bitmask |= (1 << 4);
 
-    // make histograms to study
 
     return true;
 }

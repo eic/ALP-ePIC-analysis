@@ -130,6 +130,37 @@ void MyAnalysis::TestingSpace()
     int ww = 15;
     int i = 0;
 
+    return;
+    cout << setw(ww) << "eletrue ID:";
+    if (ev->eletrue != nullptr) cout << setw(ww) << ev->eletrue->index;
+    cout << endl;
+    print_vector<string>(ww, {"i", "pdg", "stat", "imother", "pT", "eta", "phi", "vx", "vy", "vz"});
+    for (auto& [key, sim] : ev->sim) if (key < 10 && sim.status != 0) print_vector<float>(ww, {sim.index, sim.pdg, sim.status, sim.imother, sim.p.Pt(), sim.p.Eta(), sim.p.Phi(), sim.vtx.X(), sim.vtx.Y(), sim.vtx.Z()});
+    cout << endl;
+
+    return;
+    bool go = false;
+    for (auto& [key, sim] : ev->sim) if (abs(sim.pdg) == 13 && sim.status == 1 && abs(sim.p.Eta()) < 0.5) go = true;
+    if (!go) return;
+    cout << endl;
+    cout << "##################################################" << endl;
+    cout << "SIM:" << endl;
+    print_vector<string>(ww, {"i", "pdg", "stat", "pt", "eta"});
+    for (auto& [key, sim] : ev->sim) if (key < 10 && sim.status == 1) print_vector<float>(ww, {key, sim.pdg, sim.status, sim.p.Pt(), sim.p.Eta()});
+
+    cout << endl;
+    cout << "REC:" << endl;
+    print_vector<string>(ww, {"i", "pdg", "sim.index", "pt", "eta"});
+    for (auto& [key, rec] : ev->rec)
+    {
+        if (rec.isim.size() == 0) continue;
+        auto& sim = ev->sim[rec.isim[0]];
+
+        print_vector<float>(ww, {key, sim.pdg, sim.index, rec.p.Pt(), rec.p.Eta(), rec.isgood_momentum, rec.isgood_eta, rec.isgood_tracker, rec.isgood_vtx, rec.isgood_nhits, rec.isgood_matched_cluster, rec.isgood_electron});
+    }
+
+
+    return;
     print_vector<string>(ww, {"i", "pdg", "stat", "imother", "px", "py", "pz"});
     for (auto& [key, sim] : ev->sim) if (key < 10) print_vector<float>(ww, {sim.index, sim.pdg, sim.status, sim.imother, sim.p.X(), sim.p.Y(), sim.p.Z()});
 
@@ -150,6 +181,7 @@ void MyAnalysis::TestingSpace()
     bool isgood = false;
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
         if (rec.type == REC_TYPE_SIGNAL && sim.pdg == 11 && rec.p.Mag()/rec.Enear_01 < 0.55 && rec.p.Mag()/rec.Enear_01 > 0.45) isgood = true;
     }
@@ -187,6 +219,7 @@ void MyAnalysis::TestingSpace()
     i = 0;
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
         int ic = -1;
         if (rec.cluster != nullptr) ic = rec.cluster->index;

@@ -196,6 +196,7 @@ public:
     int pdg;
     map<int, vector<float>> scores;
     int pdg_true;
+    float chi2;
 
     int type; // 0 = init/unIDed, 1 = MC signal, 2 = SR fake track (status == 2001), 3 = Brems, 4 = Touschek, 5 = Coulomb
 
@@ -290,6 +291,7 @@ public:
         pdg = 0;
         scores.clear();
         pdg_true = 0;
+        chi2 = -1;
 
         ref = TVector3(0,0,0);
         pos_ECal = TVector3(0,0,0);
@@ -470,6 +472,7 @@ public:
 
     unsigned int bitmask;
     bool isgood;
+    bool isgood_farfoward;
     bool isgood_multiplicity;
     bool isgood_empz;
     bool isgood_pTET;
@@ -548,6 +551,7 @@ public:
 
         bitmask = 0;
         isgood = false;
+        isgood_farfoward = false;
         isgood_multiplicity = false;
         isgood_empz = false;
         isgood_pTET = false;

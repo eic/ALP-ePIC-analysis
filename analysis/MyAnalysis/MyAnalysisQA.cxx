@@ -29,6 +29,7 @@ void MyAnalysis::AnalyzeQA()
 
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
         if (sim.pdg != cuts.PDG_Lepton || sim.status != 1) continue;
 
@@ -51,6 +52,7 @@ void MyAnalysis::AnalyzeQA()
 
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
 
         h2["QA_rec_track__nhits_type"]->Fill(rec.nhits, rec.type);
@@ -58,6 +60,7 @@ void MyAnalysis::AnalyzeQA()
 
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
 
         //
@@ -122,6 +125,7 @@ void MyAnalysis::AnalyzeQA()
 
     for (auto& [id, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
 
         int ptype = 0;
@@ -181,12 +185,81 @@ void MyAnalysis::AnalyzeQA()
     h1["QA_rec_OMD__nhits"]->Fill(ev->hits_OMD.size());
     h1["QA_rec_RP__nhits"]->Fill(ev->hits_RP.size());
 
+
+    for (auto& [key, rec] : ev->rec)
+    {
+        if (rec.isim.size() == 0) continue;
+        auto& sim = ev->sim[rec.isim[0]];
+        if (rec.cluster == nullptr) continue;
+        if (rec.cluster_HCal == nullptr) continue;
+
+        int type = -1;
+        if (rec.cluster->is_b && rec.cluster_HCal->is_b) type = 0;
+        if (rec.cluster->is_n && rec.cluster_HCal->is_n) type = 1;
+        if (rec.cluster->is_p && rec.cluster_HCal->is_p) type = 2;
+        if (type == -1) continue;
+
+        float p = rec.p.Mag();
+        float ee = rec.cluster->ene;
+        float eh = rec.cluster_HCal->ene;
+
+        if (abs(sim.pdg) == 211)
+        {
+            if (type == 0) h3["QA_rec_BC_pion__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+            if (type == 1) h3["QA_rec_NC_pion__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+            if (type == 2) h3["QA_rec_PC_pion__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+        }
+
+        if (abs(sim.pdg) == 321)
+        {
+            if (type == 0) h3["QA_rec_BC_kaon__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+            if (type == 1) h3["QA_rec_NC_kaon__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+            if (type == 2) h3["QA_rec_PC_kaon__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+        }
+
+        if (abs(sim.pdg) == 2212)
+        {
+            if (type == 0) h3["QA_rec_BC_proton__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+            if (type == 1) h3["QA_rec_NC_proton__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+            if (type == 2) h3["QA_rec_PC_proton__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+        }
+
+        if (abs(sim.pdg) == 13)
+        {
+            if (type == 0) h3["QA_rec_BC_muon__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+            if (type == 1) h3["QA_rec_NC_muon__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+            if (type == 2) h3["QA_rec_PC_muon__p_EEMC_EHCAL"]->Fill(p, ee, eh);
+        }
+    }
+
+
+
+    if (ev->eletrue != nullptr)
+    {
+        int nhitsFF = ev->clusters_B0.size() + ev->hits_OMD.size() + ev->hits_RP.size();
+
+        vector<int> stages;
+        stages.push_back(0);
+        if (ev->ele != nullptr) stages.push_back(1);
+        if (ev->ele != nullptr && nhitsFF == 0) stages.push_back(2);
+
+        for (auto& stage : stages)
+        {
+            h2["QA_Event_True__x_stage"]->Fill(ev->xtrue, stage);
+            h2["QA_Event_True__Q2_stage"]->Fill(ev->q2true, stage);
+
+            h2["QA_Electron_True__p_stage"]->Fill(ev->eletrue->p.Mag(), stage);
+            h2["QA_Electron_True__pT_stage"]->Fill(ev->eletrue->p.Perp(), stage);
+            h2["QA_Electron_True__eta_stage"]->Fill(ev->eletrue->p.Eta(), stage);
+        }
+    }
 }
 
 
 // *****************************************************************************
 void MyAnalysis::AnalyzeEfficiency()
 {
+    if (ev->eletrue == nullptr) return;
     if (!ev->eletrue->isgood) return;
     // Is there any reconstructed track? true electron matched track?
     bool isgood_rec = (ev->rec.size() > 0 && ev->ele != nullptr);
@@ -230,7 +303,6 @@ void MyAnalysis::AnalyzeEfficiency()
         */
     }
 
-
     for (int istage : stages)
     {
         h2["Eff__Q2_stage"]->Fill(ev->q2true, istage);
@@ -247,21 +319,21 @@ void MyAnalysis::AnalyzeEfficiency()
         h3["Eff__etae_pTe_stage"]->Fill(ev->peletrue.Eta(), ev->peletrue.Pt(), istage);
         h3["Eff__etae_pe_stage"]->Fill(ev->peletrue.Eta(), ev->peletrue.Mag(), istage);
 
-        if (istage == 0 || ev->ele->is_track_b)
+        if (istage == 0 || (ev->ele != nullptr && ev->ele->is_track_b))
         {
             h2["Eff_BT__Q2_stage"]->Fill(ev->q2true, istage);
             h2["Eff_BT__pTe_stage"]->Fill(ev->peletrue.Pt(), istage);
             h2["Eff_BT__etae_stage"]->Fill(ev->peletrue.Eta(), istage);
             h2["Eff_BT__pe_stage"]->Fill(ev->peletrue.Mag(), istage);
         }
-        if (istage == 0 || ev->ele->is_track_n)
+        if (istage == 0 || (ev->ele != nullptr && ev->ele->is_track_n))
         {
             h2["Eff_NT__Q2_stage"]->Fill(ev->q2true, istage);
             h2["Eff_NT__pTe_stage"]->Fill(ev->peletrue.Pt(), istage);
             h2["Eff_NT__etae_stage"]->Fill(ev->peletrue.Eta(), istage);
             h2["Eff_NT__pe_stage"]->Fill(ev->peletrue.Mag(), istage);
         }
-        if (istage == 0 || ev->ele->is_track_p)
+        if (istage == 0 || (ev->ele != nullptr && ev->ele->is_track_p))
         {
             h2["Eff_PT__Q2_stage"]->Fill(ev->q2true, istage);
             h2["Eff_PT__pTe_stage"]->Fill(ev->peletrue.Pt(), istage);
@@ -269,6 +341,7 @@ void MyAnalysis::AnalyzeEfficiency()
             h2["Eff_PT__pe_stage"]->Fill(ev->peletrue.Mag(), istage);
         }
     }
+
 }
 
 
@@ -305,6 +378,7 @@ void MyAnalysis::AnalyzeMatching()
 
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
         vector<string> prefixes = {"Match_ECAL_", "Match_HCAL_"};
         for (unsigned int itype = 0; itype < prefixes.size(); ++itype)
@@ -385,6 +459,7 @@ void MyAnalysis::AnalyzeMatching()
             //h3[prefix + "all_sum__p_E_det"]->Fill(mom.Mag(), ene_sum, det);
             //h3[prefix + "all_sum__p_Ep_det"]->Fill(mom.Mag(), ene_sum / mom.Mag(), det);
 
+            if (rec.isim.size() == 0) continue;
             auto& sim = ev->sim[rec.isim[0]];
             if (sim.status == 1 && sim.pdg == cuts.PDG_Lepton)
             {

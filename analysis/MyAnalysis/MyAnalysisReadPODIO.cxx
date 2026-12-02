@@ -184,6 +184,7 @@ bool MyAnalysis::ReadPODIO()
             rec.trk_collectionID = trk.getObjectID().collectionID;
             rec.trk_index = trk.getObjectID().index;
             rec.nhits = trk.measurements_size();
+            rec.chi2 = trk.getChi2();
             bool found = false;
             for (const auto& meas : trk.getMeasurements())
             {
@@ -326,18 +327,26 @@ bool MyAnalysis::ReadPODIO()
         // Assign bitmask based on the tracker and calorimeter
         rec.bitmask = generate_bitmask(rec.is_track_b, rec.is_track_n, rec.is_track_p, rec.is_track_t, rec.is_cluster_b, rec.is_cluster_n, rec.is_cluster_p);
     }
+    for (auto& [key, rec] : ev->rec)
+    {
+        if (rec.isim.size() != 0) continue;
+        cout << "Reconstructed particle " << key << " does not have a generated particle matched at the truth level!" << endl;
+        cout << "Track chi2: " << rec.chi2 << endl;
+        cout << "This track was reconstructed from hits in the following detectors: ";
+        for (auto& hit : rec.hits) cout << hit << " ";
+        cout << endl;
+        cout << "Further info (track)" << endl;
+        cout << setw(15) << "id" << setw(15) << "pT" << setw(15) << "eta" << setw(15) << "phi" << endl;
+        cout << setw(15) << key << setw(15) << rec.p.Pt() << setw(15) << rec.p.Eta() << setw(15) << rec.p.Phi() << endl;
+    }
 
-#ifndef DEBUG
+
+
     // Secondary Vertex
-    
     ev->decay_vertices.clear();
     ev->decay_vertices_helix.clear();
     if (vertices_AMVF != nullptr) for (const auto& v : *vertices_AMVF) ev->decay_vertices.push_back(convert_vertex(v, ev));
     if (vertices_Helix != nullptr) for (const auto& v : *vertices_Helix) ev->decay_vertices_helix.push_back(convert_vertex(v, ev));
-
-#endif
-
-
 
     // Find Particle based on Truth
     // Beam and ALP
@@ -354,15 +363,17 @@ bool MyAnalysis::ReadPODIO()
 
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() == 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
         if (sim == *(ev->eletrue) && rec.type == REC_TYPE_SIGNAL) {ev->ele = &rec; ev->pele = rec.p; break;}
     }
 
     // Decay
-    for (auto& [key, sim] : ev->sim) if (sim.pdg == cuts.PDG_Decay1 && sim.status == 1 && sim.status_mother == 2) {ev->dec1true = &sim; break;}
-    for (auto& [key, sim] : ev->sim) if (sim.pdg == cuts.PDG_Decay2 && sim.status == 1 && sim.status_mother == 2) {ev->dec2true = &sim; break;}
+    for (auto& [key, sim] : ev->sim) if (sim.pdg == cuts.PDG_Decay1 && sim.status == 1 && (sim.status_mother == 2 || sim.status_mother == 3)) {ev->dec1true = &sim; break;}
+    for (auto& [key, sim] : ev->sim) if (sim.pdg == cuts.PDG_Decay2 && sim.status == 1 && (sim.status_mother == 2 || sim.status_mother == 3)) {ev->dec2true = &sim; break;}
     for (auto& [key, rec] : ev->rec)
     {
+        if (rec.isim.size() <= 0) continue;
         auto& sim = ev->sim[rec.isim[0]];
         if (sim.pdg == cuts.PDG_Decay1 && sim.status == 1 && sim.status_mother == 2 && rec.type == REC_TYPE_SIGNAL) ev->dec1 = &rec;
         if (sim.pdg == cuts.PDG_Decay2 && sim.status == 1 && sim.status_mother == 2 && rec.type == REC_TYPE_SIGNAL) ev->dec2 = &rec;

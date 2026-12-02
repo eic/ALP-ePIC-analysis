@@ -185,7 +185,7 @@ namespace ROOT {
       ::MyGeneratedParticle *ptr = nullptr;
       static ::TVirtualIsAProxy* isa_proxy = new ::TInstrumentedIsAProxy< ::MyGeneratedParticle >(nullptr);
       static ::ROOT::TGenericClassInfo 
-         instance("MyGeneratedParticle", ::MyGeneratedParticle::Class_Version(), "MyEvent.h", 374,
+         instance("MyGeneratedParticle", ::MyGeneratedParticle::Class_Version(), "MyEvent.h", 376,
                   typeid(::MyGeneratedParticle), ::ROOT::Internal::DefineBehavior(ptr, ptr),
                   &::MyGeneratedParticle::Dictionary, isa_proxy, 4,
                   sizeof(::MyGeneratedParticle), alignof(::MyGeneratedParticle) );
@@ -217,7 +217,7 @@ namespace ROOT {
       ::MyEvent *ptr = nullptr;
       static ::TVirtualIsAProxy* isa_proxy = new ::TInstrumentedIsAProxy< ::MyEvent >(nullptr);
       static ::ROOT::TGenericClassInfo 
-         instance("MyEvent", ::MyEvent::Class_Version(), "MyEvent.h", 430,
+         instance("MyEvent", ::MyEvent::Class_Version(), "MyEvent.h", 432,
                   typeid(::MyEvent), ::ROOT::Internal::DefineBehavior(ptr, ptr),
                   &::MyEvent::Dictionary, isa_proxy, 4,
                   sizeof(::MyEvent), alignof(::MyEvent) );
@@ -2016,10 +2016,10 @@ namespace {
 nullptr
     };
     static const char* includePaths[] = {
-"/opt/software/linux-x86_64_v2/root-6.40.02-eckywsg3lsfkbtpooopvnq6pdrxxcuof/include/root",
+"/opt/software/linux-x86_64_v2/root-6.40.04-szhgztxxh56z2ni2wollzddvf5p3ra2y/include/root",
 "/opt/local/include",
 "MyAnalysis",
-"/opt/software/linux-x86_64_v2/root-6.40.02-eckywsg3lsfkbtpooopvnq6pdrxxcuof/include/root",
+"/opt/software/linux-x86_64_v2/root-6.40.04-szhgztxxh56z2ni2wollzddvf5p3ra2y/include/root",
 "/gpfs/mnt/gpfs02/eic/namjae/madgraph/analysis/",
 nullptr
     };
